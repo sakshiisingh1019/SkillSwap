@@ -1,12 +1,14 @@
 package com.skillswap.service;
 
+import com.skillswap.dto.MatchResponse;
 import com.skillswap.entity.Skill;
+import com.skillswap.entity.SkillType;
 import com.skillswap.entity.User;
 import com.skillswap.repository.SkillRepository;
 import com.skillswap.repository.UserRepository;
+
 import org.springframework.stereotype.Service;
-import com.skillswap.dto.MatchResponse;
-import com.skillswap.entity.SkillType;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,62 +18,99 @@ public class SkillService {
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
 
-    public SkillService(SkillRepository skillRepository,
-                        UserRepository userRepository) {
+    public SkillService(
+            SkillRepository skillRepository,
+            UserRepository userRepository) {
+
         this.skillRepository = skillRepository;
         this.userRepository = userRepository;
     }
 
-    public Skill addSkill(Long userId, Skill skill) {
+    // ADD SKILL
+    public Skill addSkill(String userEmail, Skill skill) {
 
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByEmail(userEmail)
                 .orElse(null);
 
         if (user == null) {
             return null;
         }
 
+        // Assign skill to the authenticated user
         skill.setUser(user);
 
         return skillRepository.save(skill);
     }
 
+    // GET ALL SKILLS
     public List<Skill> getAllSkills() {
         return skillRepository.findAll();
     }
 
-    public List<Skill> getUserSkills(Long userId) {
-        return skillRepository.findByUserId(userId);
+    // GET LOGGED-IN USER'S SKILLS
+    public List<Skill> getUserSkills(String userEmail) {
+
+        User user = userRepository.findByEmail(userEmail)
+                .orElse(null);
+
+        if (user == null) {
+            return new ArrayList<>();
+        }
+
+        return skillRepository.findByUserId(user.getId());
     }
 
+    // GET SKILL BY ID
     public Skill getSkillById(Long id) {
+
         return skillRepository.findById(id)
                 .orElse(null);
     }
 
-    public boolean deleteSkill(Long id) {
+    // DELETE SKILL
+    public boolean deleteSkill(Long id, String userEmail) {
 
-        if (!skillRepository.existsById(id)) {
+        Skill skill = skillRepository.findById(id)
+                .orElse(null);
+
+        if (skill == null) {
             return false;
         }
 
-        skillRepository.deleteById(id);
+        // Only the owner can delete their skill
+        if (!skill.getUser().getEmail().equalsIgnoreCase(userEmail)) {
+            return false;
+        }
+
+        skillRepository.delete(skill);
+
         return true;
     }
 
-    public List<MatchResponse> findMatchingSkills(Long userId) {
+    // FIND MATCHING SKILLS
+    public List<MatchResponse> findMatchingSkills(String userEmail) {
 
-        List<Skill> userSkills = skillRepository.findByUserId(userId);
+        User user = userRepository.findByEmail(userEmail)
+                .orElse(null);
 
         List<MatchResponse> matches = new ArrayList<>();
+
+        if (user == null) {
+            return matches;
+        }
+
+        Long userId = user.getId();
+
+        List<Skill> userSkills =
+                skillRepository.findByUserId(userId);
 
         for (Skill skill : userSkills) {
 
             if (skill.getType() == SkillType.LEARN) {
 
                 List<Skill> teachingSkills =
-                        skillRepository.findByNameIgnoreCaseAndType(
-                                skill.getName(),
+                        skillRepository.findBySkillNameIgnoreCaseAndType(
+                                skill.getSkillName(),
                                 SkillType.TEACH
                         );
 
@@ -84,12 +123,10 @@ public class SkillService {
                         matches.add(new MatchResponse(
                                 matchedUser.getId(),
                                 matchedUser.getName(),
-                                teachingSkill.getName(),
-                                teachingSkill.getType().name()
-                        ));
+                                teachingSkill.getSkillName(),
+                                teachingSkill.getType().name() ));
                     }
-                }
-            }
+                }  }
         }
         return matches;
     }

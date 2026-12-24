@@ -1,12 +1,13 @@
 package com.skillswap.controller;
 
-import com.skillswap.entity.SwapRequest;
+import com.skillswap.dto.SwapRequestResponse;
 import com.skillswap.entity.SwapStatus;
 import com.skillswap.service.SwapRequestService;
+
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.skillswap.dto.SwapRequestResponse;
 
 import java.util.List;
 
@@ -20,14 +21,18 @@ public class SwapRequestController {
         this.swapRequestService = swapRequestService;
     }
 
+    // CREATE SWAP REQUEST
     @PostMapping
     public ResponseEntity<SwapRequestResponse> createRequest(
-            @RequestParam Long senderId,
             @RequestParam Long receiverId,
-            @RequestParam String skillName) {
+            @RequestParam String skillName,
+            Authentication authentication) {
 
-        SwapRequestResponse request = swapRequestService.createRequest(
-                senderId, receiverId, skillName);
+        SwapRequestResponse request =
+                swapRequestService.createRequest(
+                        authentication.getName(),
+                        receiverId,
+                        skillName);
 
         if (request == null) {
             return ResponseEntity.notFound().build();
@@ -36,47 +41,48 @@ public class SwapRequestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(request);
     }
 
-    @GetMapping("/sent/{senderId}")
+    // GET LOGGED-IN USER'S SENT REQUESTS
+    @GetMapping("/sent")
     public ResponseEntity<List<SwapRequestResponse>> getSentRequests(
-            @PathVariable Long senderId) {
-
+            Authentication authentication) {
         return ResponseEntity.ok(
-                swapRequestService.getSentRequests(senderId));
+                swapRequestService.getSentRequests(
+                        authentication.getName()));
     }
-
-    @GetMapping("/received/{receiverId}")
+    // GET LOGGED-IN USER'S RECEIVED REQUESTS
+    @GetMapping("/received")
     public ResponseEntity<List<SwapRequestResponse>> getReceivedRequests(
-            @PathVariable Long receiverId) {
-
+            Authentication authentication) {
         return ResponseEntity.ok(
-                swapRequestService.getReceivedRequests(receiverId));
+                swapRequestService.getReceivedRequests(
+                        authentication.getName()));
     }
-
+    // GET REQUEST BY ID - SENDER OR RECEIVER ONLY
     @GetMapping("/{id}")
     public ResponseEntity<SwapRequestResponse> getRequestById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        SwapRequestResponse request = swapRequestService.getRequestById(id);
-
+        SwapRequestResponse request =
+                swapRequestService.getRequestById(
+                        id, authentication.getName());
         if (request == null) {
             return ResponseEntity.notFound().build();
         }
-
         return ResponseEntity.ok(request);
     }
-
+    // ACCEPT OR REJECT REQUEST
     @PutMapping("/{id}/status")
     public ResponseEntity<SwapRequestResponse> updateStatus(
             @PathVariable Long id,
-            @RequestParam SwapStatus status) {
-
+            @RequestParam SwapStatus status,
+            Authentication authentication) {
         SwapRequestResponse updatedRequest =
-                swapRequestService.updateStatus(id, status);
-
+                swapRequestService.updateStatus(
+                        id, status, authentication.getName());
         if (updatedRequest == null) {
             return ResponseEntity.notFound().build();
         }
-
         return ResponseEntity.ok(updatedRequest);
     }
 }

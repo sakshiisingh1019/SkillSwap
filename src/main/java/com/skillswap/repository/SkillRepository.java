@@ -10,11 +10,12 @@ public interface SkillRepository extends JpaRepository<Skill, Long> {
 
     List<Skill> findByUserId(Long userId);
 
-    List<Skill> findByNameIgnoreCaseAndType(String name, SkillType type);
+    List<Skill> findBySkillNameIgnoreCaseAndType(String skillName, SkillType type);
 
-    boolean existsByUserIdAndNameIgnoreCaseAndType(
+    boolean existsByUserIdAndSkillNameIgnoreCaseAndType(
             Long userId,
-            String name,
+            String skillName,
             SkillType type
     );
+
 }

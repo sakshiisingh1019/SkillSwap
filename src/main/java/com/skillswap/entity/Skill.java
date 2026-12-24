@@ -2,6 +2,7 @@ package com.skillswap.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
@@ -10,12 +11,14 @@ public class Skill {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "skill_id")
+    private Long skillId;
 
     @NotBlank(message = "Skill name is required")
-    @Column(nullable = false)
-    private String name;
+    @Column(name = "skill_name", nullable = false)
+    private String skillName;
 
+    @NotNull(message = "Skill type is required")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SkillType type;
@@ -25,24 +28,23 @@ public class Skill {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    // Default constructor
     public Skill() {
     }
-    // Getters and Setters
-    public Long getId() {
-        return id;
+
+    public Long getSkillId() {
+        return skillId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setSkillId(Long id) {
+        this.skillId = id;
     }
 
-    public String getName() {
-        return name;
+    public String getSkillName() {
+        return skillName;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setSkillName(String skillName) {
+        this.skillName = skillName;
     }
 
     public SkillType getType() {

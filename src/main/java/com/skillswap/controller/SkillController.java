@@ -1,29 +1,33 @@
 package com.skillswap.controller;
-
 import com.skillswap.entity.Skill;
 import com.skillswap.service.SkillService;
+import com.skillswap.dto.MatchResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.skillswap.dto.MatchResponse;
 import java.util.List;
+import com.skillswap.dto.SkillRequest;
 
 @RestController
 @RequestMapping("/api/skills")
 public class SkillController {
-
     private final SkillService skillService;
-
     public SkillController(SkillService skillService) {
         this.skillService = skillService;
     }
-
-    @PostMapping("/user/{userId}")
+    // ADD SKILL
+    @PostMapping
     public ResponseEntity<Skill> addSkill(
-            @PathVariable Long userId,
-            @Valid @RequestBody Skill skill) {
+            @Valid @RequestBody SkillRequest request,
+            Authentication authentication) {
 
-        Skill savedSkill = skillService.addSkill(userId, skill);
+        Skill skill = new Skill();
+        skill.setSkillName(request.getSkillName());
+        skill.setType(request.getType());
+
+        Skill savedSkill = skillService.addSkill(
+                authentication.getName(), skill);
 
         if (savedSkill == null) {
             return ResponseEntity.notFound().build();
@@ -32,35 +36,47 @@ public class SkillController {
         return ResponseEntity.ok(savedSkill);
     }
 
+    // GET ALL SKILLS
     @GetMapping
     public ResponseEntity<List<Skill>> getAllSkills() {
-        return ResponseEntity.ok(skillService.getAllSkills());
+
+        return ResponseEntity.ok(
+                skillService.getAllSkills());
     }
 
-    @GetMapping("/user/{userId}")
+    // GET LOGGED-IN USER'S SKILLS
+    @GetMapping("/my-skills")
     public ResponseEntity<List<Skill>> getUserSkills(
-            @PathVariable Long userId) {
+            Authentication authentication) {
 
-        return ResponseEntity.ok(skillService.getUserSkills(userId));
+        return ResponseEntity.ok(
+                skillService.getUserSkills(
+                        authentication.getName()));
     }
 
+    // DELETE SKILL
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteSkill(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        boolean deleted = skillService.deleteSkill(id);
+        boolean deleted = skillService.deleteSkill(
+                id, authentication.getName());
 
         if (!deleted) {
             return ResponseEntity.notFound().build();
         }
+
         return ResponseEntity.noContent().build();
     }
-    @GetMapping("/user/{userId}/matches")
+    // FIND MATCHING SKILLS
+    @GetMapping("/my-matches")
     public ResponseEntity<List<MatchResponse>> findMatches(
-            @PathVariable Long userId) {
+            Authentication authentication) {
 
-        List<MatchResponse> matches = skillService.findMatchingSkills(userId);
+        List<MatchResponse> matches =
+                skillService.findMatchingSkills(
+                        authentication.getName());
         return ResponseEntity.ok(matches);
     }
-
 }
