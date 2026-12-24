@@ -658,7 +658,7 @@ Add notifications and real-time communication between matched users.
 
 ### Sakshi Singh
 
-Computer Science & Engineering student and aspiring backend developer interested in building practical software systems using Java and Spring Boot.
+Computer Science & Engineering student and aspiring ybackend developer interested in building practical software systems using Java and Spring Boot.
 
 **Project:** SkillSwap — Peer-to-Peer Skill Exchange REST API
 
